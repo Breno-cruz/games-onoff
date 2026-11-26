@@ -1,0 +1,556 @@
+:root {
+  --azul-escuro: #1e3a8a;
+  --azul: #2563eb;
+  --verde: #16a34a;
+  --verde-claro: #dcfce7;
+  --amarelo: #facc15;
+  --vermelho: #dc2626;
+  --fundo: #f0f4f8;
+  --card: #ffffff;
+  --texto: #0f172a;
+  --muted: #64748b;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+}
+
+/* Cabeçalho */
+.topbar {
+  background: linear-gradient(135deg, var(--azul-escuro) 0%, var(--azul) 65%, #1d4ed8 100%);
+  color: white;
+  padding: 18px 24px 0;
+  box-shadow: 0 4px 14px rgba(30, 58, 138, 0.2);
+}
+
+.topbar-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.brand-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+
+.logo-title h1 {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.badge-mpgo {
+  background: var(--amarelo);
+  color: #0f172a;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.slogan {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: #dbeafe;
+}
+
+.user-chip {
+  background: rgba(255, 255, 255, 0.14);
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+/* Navegação */
+.nav-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.nav-tab {
+  background: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 12px 12px 0 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+  white-space: nowrap;
+}
+
+.nav-tab:hover {
+  background: rgba(255, 255, 255, 0.22);
+  color: white;
+}
+
+.nav-tab.active {
+  background: var(--fundo);
+  color: var(--azul-escuro);
+}
+
+/* Containers e Cards */
+.container {
+  max-width: 1080px;
+  margin: 24px auto;
+  padding: 0 16px 40px;
+}
+
+.card {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  margin-bottom: 20px;
+  border: 1px solid #e2e8f0;
+}
+
+.card h2 {
+  margin: 0 0 12px;
+  font-size: 1.2rem;
+  color: var(--azul-escuro);
+}
+
+.card-header-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.card-header-flex h2 {
+  margin: 0;
+}
+
+.muted-text {
+  color: var(--muted);
+  margin-top: 0;
+  font-size: 0.92rem;
+}
+
+.section-subtitle {
+  margin: 20px 0 12px;
+  color: var(--azul-escuro);
+}
+
+/* Cards de Papel (Aluno / Professor / Gestor) */
+.roles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.role-card {
+  border: 2px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px;
+  text-align: center;
+  cursor: pointer;
+  background: #f8fafc;
+  transition: 0.2s;
+}
+
+.role-card:hover {
+  border-color: var(--azul);
+}
+
+.role-card.active-role {
+  border-color: var(--azul);
+  background: #eff6ff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.14);
+}
+
+.role-icon {
+  font-size: 1.8rem;
+  margin-bottom: 6px;
+}
+
+.role-card h3 {
+  margin: 0 0 4px;
+  color: var(--azul-escuro);
+}
+
+.role-card p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.auth-switch {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.auth-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px;
+}
+
+.auth-box h3 {
+  margin-top: 0;
+  color: var(--azul-escuro);
+}
+
+/* Formulários e Inputs */
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 10px 12px;
+  margin: 5px 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: 0.94rem;
+}
+
+/* Botões */
+.btn {
+  background: var(--azul);
+  color: white;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 0.92rem;
+  transition: 0.15s;
+}
+
+.btn:hover {
+  filter: brightness(0.92);
+}
+
+.btn-green {
+  background: var(--verde);
+}
+
+.btn-outline {
+  background: white;
+  color: var(--azul-escuro);
+  border: 1px solid #cbd5e1;
+}
+
+.btn-sm {
+  padding: 7px 13px;
+  font-size: 0.84rem;
+}
+
+/* KPIs */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.kpi-card {
+  background: #f8fafc;
+  border-radius: 14px;
+  padding: 16px;
+  text-align: center;
+  border: 1px solid #e2e8f0;
+  border-bottom: 4px solid var(--azul);
+}
+
+.kpi-card.yellow {
+  border-bottom-color: var(--amarelo);
+}
+
+.kpi-card.green {
+  border-bottom-color: var(--verde);
+}
+
+.kpi-card strong {
+  display: block;
+  font-size: 1.7rem;
+  color: var(--azul-escuro);
+}
+
+.kpi-card span {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* Cards de Missão */
+.missions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.mission-card {
+  border: 2px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 20px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.mission-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.mission-card.math {
+  border-left: 6px solid var(--azul);
+  background: linear-gradient(to right, #eff6ff, #ffffff);
+}
+
+.mission-card.port {
+  border-left: 6px solid var(--verde);
+  background: linear-gradient(to right, #f0fdf4, #ffffff);
+}
+
+.mission-tag {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.math .mission-tag {
+  background: #dbeafe;
+  color: var(--azul-escuro);
+}
+
+.port .mission-tag {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.mission-card h3 {
+  margin: 0 0 6px;
+  font-size: 1.12rem;
+}
+
+.mission-card p {
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* Quiz */
+.option-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 13px 16px;
+  margin: 9px 0;
+  border: 2px solid #cbd5e1;
+  border-radius: 12px;
+  background: white;
+  cursor: pointer;
+  font-size: 0.96rem;
+  transition: 0.15s;
+}
+
+.option-btn:hover:not(:disabled) {
+  border-color: var(--azul);
+  background: #eff6ff;
+}
+
+.option-btn.correct {
+  border-color: var(--verde);
+  background: var(--verde-claro);
+  color: #14532d;
+  font-weight: 700;
+}
+
+.option-btn.wrong {
+  border-color: var(--vermelho);
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+.feedback-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #fef9c3;
+  border-left: 5px solid var(--amarelo);
+  font-size: 0.92rem;
+  display: none;
+}
+
+#btn-next {
+  margin-top: 14px;
+}
+
+/* Ranking */
+.rank-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin-bottom: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.rank-row.top1 {
+  background: #fefce8;
+  border-color: var(--amarelo);
+}
+
+.rank-badge {
+  background: var(--azul);
+  color: white;
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+/* Gráficos SIAA */
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.chart-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.chart-card h4 {
+  margin: 0 0 12px;
+  color: var(--azul-escuro);
+  font-size: 0.95rem;
+}
+
+.bar-row {
+  margin-bottom: 10px;
+}
+
+.bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.83rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.bar-track {
+  background: #e2e8f0;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+/* Tabelas */
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+th, td {
+  padding: 11px 10px;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+th {
+  background: #f8fafc;
+  color: #334155;
+  font-weight: 700;
+}
+
+.pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.pill-critico {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.pill-atencao {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.pill-consolidado {
+  background: #dcfce7;
+  color: #166534;
+}
+
+/* Controle de Abas e Impressão PDF */
+.tab-section {
+  display: none;
+}
+
+.tab-section.active {
+  display: block;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media print {
+  .topbar, .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+  .card {
+    box-shadow: none;
+    border: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .roles-grid, .missions-grid, .kpi-grid, .form-grid-2, .charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
