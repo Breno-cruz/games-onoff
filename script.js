@@ -12,9 +12,93 @@ let qIndex = 0;
 let roundCorrect = 0;
 let roundTotal = 0;
 let autoNextTimer = null;
+let uploadedImageBase64 = null;
+let lastFocusedMathInput = null;
 
-// ==================== NAVEGAÇÃO ENTRE ABAS ====================
-document.querySelectorAll('.nav-tab').forEach(btn => {
+// ==================== FORMATADOR AUTOMÁTICO DE FÓRMULAS ====================
+function toSuperscript(str) {
+  const map = {
+    '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+    '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+    '-': '⁻', '+': '⁺', ',': '˒', '.': '·', 'n': 'ⁿ', 'x': 'ˣ'
+  };
+  return str.split('').map(ch => map[ch] || ch).join('');
+}
+
+function formatMathText(text) {
+  if (!text) return '';
+  return text
+    .replace(/\^([0-9\-\+,.\w]+)/g, (_, exp) => toSuperscript(exp))
+    .replace(/([a-zA-Z\)])2(?![0-9])/g, '$1²')
+    .replace(/([a-zA-Z\)])3(?![0-9])/g, '$1³')
+    .replace(/([a-zA-Z\)])4(?![0-9])/g, '$1⁴')
+    .replace(/sqrt\(/gi, '√(')
+    .replace(/!=/g, '≠')
+    .replace(/<=/g, '≤')
+    .replace(/>=/g, '≥')
+    .replace(/\+-/g, '±');
+}
+
+document.addEventListener('focusin', (e) => {
+  if (e.target.classList.contains('math-input')) {
+    lastFocusedMathInput = e.target;
+  }
+});
+
+document.addEventListener('paste', (e) => {
+  if (e.target.classList.contains('math-input')) {
+    setTimeout(() => {
+      e.target.value = formatMathText(e.target.value);
+    }, 10);
+  }
+});
+
+function insertMathSymbol(event, symbol) {
+  event.preventDefault();
+  const target = lastFocusedMathInput || document.getElementById('new-statement');
+  const start = target.selectionStart || target.value.length;
+  const end = target.selectionEnd || target.value.length;
+  target.value = target.value.substring(0, start) + symbol + target.value.substring(end);
+  target.focus();
+  target.selectionStart = target.selectionEnd = start + symbol.length;
+}
+
+// ==================== UPLOAD E COMPRESSÃO DE IMAGEM DA QUESTÃO ====================
+function previewQuestionImage(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    const img = new Image();
+    img.onload = function () {
+      const canvas = document.createElement('canvas');
+      const maxWidth = 800;
+      const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      uploadedImageBase64 = canvas.toDataURL('image/jpeg', 0.82);
+      document.getElementById('preview-img-tag').src = uploadedImageBase64;
+      document.getElementById('new-image-preview').classList.remove('hidden');
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearQuestionImage() {
+  uploadedImageBase64 = null;
+  document.getElementById('new-image-file').value = '';
+  document.getElementById('preview-img-tag').src = '';
+  document.getElementById('new-image-preview').classList.add('hidden');
+}
+
+// ==================== NAVEGAÇÃO E ISOLAMENTO DE PERFIS ====================
+document.querySelectorAll('.nav-tab[data-tab]').forEach(btn => {
   btn.addEventListener('click', () => {
     const tabName = btn.getAttribute('data-tab');
     openTab(tabName);
@@ -36,6 +120,27 @@ function openTab(tabName) {
   if (tabName === 'perfil') renderProfile();
 }
 
+function applyRolePermissions(role) {
+  const nav = document.getElementById('main-nav');
+  nav.classList.remove('hidden');
+
+  document.querySelectorAll('.role-tab').forEach(tab => {
+    if (tab.classList.contains('role-' + role)) {
+      tab.classList.remove('hidden');
+    } else {
+      tab.classList.add('hidden');
+    }
+  });
+}
+
+function logoutUser() {
+  clearTimeout(autoNextTimer);
+  currentUser = null;
+  document.getElementById('main-nav').classList.add('hidden');
+  document.getElementById('header-user').innerHTML = `👤 <span>Visitante • Selecione seu acesso</span>`;
+  openTab('acesso');
+}
+
 // ==================== CONTROLE DE ACESSO (ALUNO / PROFESSOR / GESTOR) ====================
 function selectRole(role) {
   selectedRole = role;
@@ -43,9 +148,26 @@ function selectRole(role) {
   document.getElementById('role-card-' + role).classList.add('active-role');
   document.getElementById('selected-role-label').innerText = role;
   document.getElementById('reg-role-label').innerText = role;
+
+  const classWrapper = document.getElementById('reg-class-wrapper');
+  if (classWrapper) {
+    classWrapper.style.display = role === 'Aluno' ? 'block' : 'none';
+  }
+
+  const btnReg = document.getElementById('btn-show-register');
+  if (btnReg) {
+    btnReg.style.display = role === 'Aluno' ? 'inline-block' : 'none';
+  }
+  if (role !== 'Aluno') {
+    toggleAuthMode('login');
+  }
 }
 
 function toggleAuthMode(mode) {
+  if (mode === 'register' && selectedRole !== 'Aluno') {
+    alert('O cadastro público está habilitado apenas para Alunos.');
+    return;
+  }
   ['form-login', 'form-register', 'form-recover'].forEach(id => {
     document.getElementById(id).classList.add('hidden');
   });
@@ -108,6 +230,12 @@ async function quickDemoAccess() {
 }
 
 async function handleRegister() {
+  if (selectedRole !== 'Aluno') {
+    alert('O cadastro público está habilitado apenas para Alunos.');
+    selectRole('Aluno');
+    return;
+  }
+
   const first_name = document.getElementById('reg-first-name').value.trim();
   const last_name = document.getElementById('reg-last-name').value.trim();
   const school = document.getElementById('reg-school').value.trim() || 'CETI Afonso Mafrense';
@@ -126,7 +254,7 @@ async function handleRegister() {
   const { data: created, error } = await db
     .from('mpgo_profiles')
     .insert([{
-      role: selectedRole,
+      role: 'Aluno',
       first_name,
       last_name,
       full_name,
@@ -134,7 +262,8 @@ async function handleRegister() {
       password,
       school,
       class_group,
-      city
+      city,
+      answered_ids: []
     }])
     .select()
     .single();
@@ -144,7 +273,7 @@ async function handleRegister() {
     return;
   }
 
-  alert(`Cadastro realizado com sucesso como ${selectedRole} (${class_group})!`);
+  alert('Cadastro de Aluno realizado com sucesso!');
   setLoggedUser(created);
 }
 
@@ -175,7 +304,11 @@ async function handleRecoverPassword() {
 
 function setLoggedUser(user) {
   currentUser = user;
+  if (!Array.isArray(currentUser.answered_ids)) {
+    currentUser.answered_ids = [];
+  }
   document.getElementById('welcome-student-name').innerText = user.first_name || user.full_name;
+  applyRolePermissions(user.role);
   updateKPIs();
 
   if (user.role === 'Professor') {
@@ -198,20 +331,22 @@ function updateKPIs() {
   document.getElementById('kpi-xp').innerText = xp;
   document.getElementById('kpi-level').innerText = `Nível ${level}`;
   document.getElementById('kpi-acc').innerText = `${acc}%`;
-  document.getElementById('header-user').innerHTML = `👤 <b>${currentUser.full_name}</b> (${currentUser.class_group || '1º Ano'}) • ${xp} XP`;
+
+  const roleBadge = currentUser.role === 'Aluno' ? (currentUser.class_group || '1º Ano') : currentUser.role;
+  document.getElementById('header-user').innerHTML = `👤 <b>${currentUser.full_name}</b> (${roleBadge})`;
 }
 
-// ==================== LÓGICA DO JOGO (QUIZ + AVANÇO AUTOMÁTICO) ====================
-async function startMission(topic) {
-  if (!currentUser) {
-    const { data: demo } = await db.from('mpgo_profiles').select('*').eq('role', 'Aluno').limit(1);
-    if (demo && demo.length > 0) {
-      currentUser = demo[0];
-      document.getElementById('welcome-student-name').innerText = currentUser.first_name;
-      updateKPIs();
-    }
+// ==================== LÓGICA DO JOGO (SEM REPETIÇÃO DE QUESTÕES ACERTADAS) ====================
+function shuffleArray(array) {
+  const arr = [...array];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
   }
+  return arr;
+}
 
+async function startMission(topic) {
   currentTopic = topic;
   roundCorrect = 0;
   roundTotal = 0;
@@ -219,7 +354,7 @@ async function startMission(topic) {
 
   openTab('jogo');
   document.getElementById('game-title').innerText = `🎯 ${topic}`;
-  document.getElementById('quiz-container').innerHTML = '<p class="muted-text">Carregando questões do Supabase...</p>';
+  document.getElementById('quiz-container').innerHTML = '<p class="muted-text">Sorteando questões inéditas do banco...</p>';
 
   let query = db.from('mpgo_questions').select('*').eq('active', true);
   if (topic !== 'Avaliação Diagnóstica Geral') {
@@ -232,10 +367,22 @@ async function startMission(topic) {
     return;
   }
 
-  quizQuestions = topic === 'Avaliação Diagnóstica Geral'
-    ? data
-    : [...data].sort(() => Math.random() - 0.5);
+  const completedIds = (currentUser && Array.isArray(currentUser.answered_ids)) ? currentUser.answered_ids : [];
+  const unseenQuestions = data.filter(q => !completedIds.includes(q.id));
 
+  if (unseenQuestions.length === 0) {
+    document.getElementById('quiz-container').innerHTML = `
+      <div style="text-align:center; padding: 24px 10px;">
+        <h3 style="color:var(--verde);">🏆 Módulo Concluído!</h3>
+        <p style="font-size:1.05rem;">Você já acertou todas as <b>${data.length}</b> questões disponíveis em <b>${topic}</b>!</p>
+        <p class="muted-text">Não há mais itens inéditos neste nível para evitar repetição de XP. Escolha outro nível na aba <b>Fases</b>!</p>
+        <button class="btn" onclick="openTab('inicio')">Voltar para Fases</button>
+      </div>
+    `;
+    return;
+  }
+
+  quizQuestions = shuffleArray(unseenQuestions).slice(0, 10);
   renderQuestion();
 }
 
@@ -254,8 +401,8 @@ function renderQuestion() {
       <div style="text-align:center; padding: 24px 10px;">
         <h3 style="font-size:1.4rem; color:var(--azul-escuro);">🎉 Desafio Concluído!</h3>
         <p style="font-size:1.05rem;">Você acertou <b>${roundCorrect} de ${roundTotal}</b> questões (${pct}%).</p>
-        <p class="muted-text">Os indicadores foram gravados no Supabase e já estão disponíveis no <b>Painel MAPI/SIAA</b> e no <b>Ranking</b>!</p>
-        <button class="btn btn-green" onclick="startMission('${currentTopic}')">Jogar Novamente</button>
+        <p class="muted-text">Seus resultados foram gravados e já estão disponíveis no <b>Ranking</b>!</p>
+        <button class="btn btn-green" onclick="startMission('${currentTopic}')">Sortear Próximas Inéditas</button>
         <button class="btn" onclick="openTab('ranking')">Ver Ranking 🏆</button>
       </div>
     `;
@@ -263,12 +410,18 @@ function renderQuestion() {
   }
 
   const q = quizQuestions[qIndex];
+  const formattedStatement = formatMathText(q.statement);
+  const imageHTML = q.image_url
+    ? `<div class="question-image-container"><img src="${q.image_url}" alt="Imagem da questão" /></div>`
+    : '';
+
   document.getElementById('quiz-container').innerHTML = `
     <p style="font-size:0.85rem; color:var(--muted); font-weight:700;">Questão ${qIndex + 1} de ${quizQuestions.length} • ${q.topic}</p>
-    <p style="font-size:1.1rem; font-weight:700; margin-bottom:16px;">${q.statement}</p>
+    <p style="font-size:1.12rem; font-weight:700; margin-bottom:14px; white-space:pre-line;">${formattedStatement}</p>
+    ${imageHTML}
     ${q.options.map((opt, idx) => `
       <button class="option-btn" onclick="checkAnswer(${idx}, this)">
-        <b>${String.fromCharCode(65 + idx)})</b> ${opt}
+        <b>${String.fromCharCode(65 + idx)})</b> ${formatMathText(opt)}
       </button>
     `).join('')}
   `;
@@ -282,26 +435,33 @@ async function checkAnswer(selectedIdx, btnElement) {
   const isCorrect = selectedIdx === q.correct_index;
   roundTotal++;
 
+  if (currentUser && !Array.isArray(currentUser.answered_ids)) {
+    currentUser.answered_ids = [];
+  }
+
+  const alreadySolved = currentUser && currentUser.answered_ids.includes(q.id);
+
   if (isCorrect) {
     btnElement.classList.add('correct');
     roundCorrect++;
-    if (currentUser) {
+    if (currentUser && currentUser.role === 'Aluno' && !alreadySolved) {
       currentUser.xp = (currentUser.xp || 0) + 25;
       currentUser.total_correct = (currentUser.total_correct || 0) + 1;
+      currentUser.answered_ids.push(q.id);
     }
   } else {
     btnElement.classList.add('wrong');
     allBtns[q.correct_index].classList.add('correct');
   }
 
-  if (currentUser) {
+  if (currentUser && currentUser.role === 'Aluno') {
     currentUser.total_answered = (currentUser.total_answered || 0) + 1;
     updateKPIs();
   }
 
   const fb = document.getElementById('feedback-box');
   fb.style.display = 'block';
-  fb.innerHTML = `<b>${isCorrect ? '✅ Resposta Correta! (+25 XP)' : '❌ Atenção à resolução:'}</b><br>${q.explanation}<br><small style="color:#64748b;">⏳ Passando automaticamente em 3 segundos...</small>`;
+  fb.innerHTML = `<b>${isCorrect ? (alreadySolved ? '✅ Resposta Correta! (Já pontuada)' : '✅ Resposta Correta! (+25 XP)') : '❌ Atenção à resolução:'}</b><br>${formatMathText(q.explanation)}<br><small style="color:#64748b;">⏳ Passando automaticamente em 3 segundos...</small>`;
   document.getElementById('btn-next').classList.remove('hidden');
 
   clearTimeout(autoNextTimer);
@@ -309,11 +469,12 @@ async function checkAnswer(selectedIdx, btnElement) {
     nextQuestion();
   }, 3000);
 
-  if (currentUser && currentUser.id) {
+  if (currentUser && currentUser.id && currentUser.role === 'Aluno') {
     await db.from('mpgo_profiles').update({
       xp: currentUser.xp,
       total_correct: currentUser.total_correct,
-      total_answered: currentUser.total_answered
+      total_answered: currentUser.total_answered,
+      answered_ids: currentUser.answered_ids
     }).eq('id', currentUser.id);
   }
 }
@@ -362,7 +523,7 @@ function classifyMAPI(pct) {
 }
 
 async function registerMapiRecord() {
-  if (!currentUser || roundTotal === 0) return;
+  if (!currentUser || currentUser.role !== 'Aluno' || roundTotal === 0) return;
   const pct = ((roundCorrect / roundTotal) * 100).toFixed(2);
   const status = classifyMAPI(pct);
 
@@ -389,32 +550,35 @@ async function renderMapi() {
   }
 
   const { data, error } = await query;
-  if (error || !data) return;
+  if (!error && data) {
+    renderSiaaCharts(data);
 
-  renderSiaaCharts(data);
+    const guidance = {
+      'Crítico': 'Revisão de base (coeficientes a, b, c e cálculo do Δ) + tutoria individual.',
+      'Atenção': 'Exercícios guiados sobre fatoração e fórmula de Bhaskara.',
+      'Consolidado': 'Avançar para problemas contextualizados de 2º grau (N4).'
+    };
+    const pillClass = {
+      'Crítico': 'pill-critico',
+      'Atenção': 'pill-atencao',
+      'Consolidado': 'pill-consolidado'
+    };
 
-  const guidance = {
-    'Crítico': 'Revisão de base (coeficientes a, b, c e cálculo do Δ) + tutoria individual.',
-    'Atenção': 'Exercícios guiados sobre fatoração e fórmula de Bhaskara.',
-    'Consolidado': 'Avançar para problemas contextualizados de 2º grau (N4).'
-  };
-  const pillClass = {
-    'Crítico': 'pill-critico',
-    'Atenção': 'pill-atencao',
-    'Consolidado': 'pill-consolidado'
-  };
+    tbody.innerHTML = data.map(r => `
+      <tr>
+        <td><b>${r.student_name}</b></td>
+        <td>${r.class_group || '1º Ano'}</td>
+        <td>${r.topic}</td>
+        <td>${r.score}/${r.total_questions}</td>
+        <td><b>${r.percentage}%</b></td>
+        <td><span class="pill ${pillClass[r.mapi_status]}">${r.mapi_status}</span></td>
+        <td>${guidance[r.mapi_status]}</td>
+      </tr>
+    `).join('');
+  }
 
-  tbody.innerHTML = data.map(r => `
-    <tr>
-      <td><b>${r.student_name}</b></td>
-      <td>${r.class_group || '1º Ano'}</td>
-      <td>${r.topic}</td>
-      <td>${r.score}/${r.total_questions}</td>
-      <td><b>${r.percentage}%</b></td>
-      <td><span class="pill ${pillClass[r.mapi_status]}">${r.mapi_status}</span></td>
-      <td>${guidance[r.mapi_status]}</td>
-    </tr>
-  `).join('');
+  renderProfessorQuestions();
+  renderProfessorStudents();
 }
 
 function renderSiaaCharts(records) {
@@ -466,18 +630,30 @@ function renderSiaaCharts(records) {
 async function createQuestion() {
   const topic = document.getElementById('new-topic').value;
   const code = document.getElementById('new-code').value.trim();
-  const statement = document.getElementById('new-statement').value.trim();
-  const options = [
+  const statement = formatMathText(document.getElementById('new-statement').value.trim());
+
+  const rawOptions = [
     document.getElementById('new-opt0').value.trim(),
     document.getElementById('new-opt1').value.trim(),
     document.getElementById('new-opt2').value.trim(),
-    document.getElementById('new-opt3').value.trim()
+    document.getElementById('new-opt3').value.trim(),
+    document.getElementById('new-opt4').value.trim()
   ];
-  const correct_index = parseInt(document.getElementById('new-correct').value);
-  const explanation = document.getElementById('new-explanation').value.trim();
 
-  if (!statement || options.some(o => !o)) {
-    alert('Preencha o enunciado e as 4 alternativas!');
+  const options = rawOptions
+    .filter((opt, idx) => idx < 4 || opt !== '')
+    .map(opt => formatMathText(opt));
+
+  const correct_index = parseInt(document.getElementById('new-correct').value);
+  const explanation = formatMathText(document.getElementById('new-explanation').value.trim());
+
+  if (!statement || options.slice(0, 4).some(o => !o)) {
+    alert('Preencha o enunciado e pelo menos as alternativas A, B, C e D!');
+    return;
+  }
+
+  if (correct_index >= options.length) {
+    alert('Você selecionou a Alternativa E como correta, mas deixou o campo da Alternativa E vazio!');
     return;
   }
 
@@ -485,6 +661,7 @@ async function createQuestion() {
     code,
     topic,
     statement,
+    image_url: uploadedImageBase64,
     options,
     correct_index,
     explanation: explanation || 'Resolução comentada cadastrada pelo professor.'
@@ -497,9 +674,103 @@ async function createQuestion() {
 
   alert('Questão cadastrada no banco com sucesso!');
   document.getElementById('new-statement').value = '';
-  ['new-code', 'new-opt0', 'new-opt1', 'new-opt2', 'new-opt3', 'new-explanation'].forEach(id => {
+  clearQuestionImage();
+  ['new-code', 'new-opt0', 'new-opt1', 'new-opt2', 'new-opt3', 'new-opt4', 'new-explanation'].forEach(id => {
     document.getElementById(id).value = '';
   });
+  renderProfessorQuestions();
+}
+
+// ==================== GERENCIAMENTO DO PROFESSOR (QUESTÕES, ALUNOS E MAPI) ====================
+async function renderProfessorQuestions() {
+  const tbody = document.getElementById('prof-questions-tbody');
+  if (!tbody) return;
+
+  const filterTopic = document.getElementById('prof-filter-q-topic').value;
+  let query = db.from('mpgo_questions').select('*').eq('active', true).order('code', { ascending: true });
+  if (filterTopic !== 'Todas') {
+    query = query.eq('topic', filterTopic);
+  }
+
+  const { data, error } = await query;
+  if (error || !data) return;
+
+  document.getElementById('prof-q-count').innerText = data.length;
+  const letters = ['A', 'B', 'C', 'D', 'E'];
+
+  tbody.innerHTML = data.map(q => `
+    <tr>
+      <td><small><b>${q.topic.split(' ')[0]}</b></small></td>
+      <td>${formatMathText(q.statement)} ${q.image_url ? '🖼️' : ''}</td>
+      <td><b>${letters[q.correct_index] || 'A'}</b></td>
+      <td>
+        <button class="btn btn-sm" style="background:#dc2626; padding:5px 10px;" onclick="deleteQuestion('${q.id}')">
+          🗑️ Excluir
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function deleteQuestion(id) {
+  if (!confirm('Tem certeza que deseja excluir esta questão permanentemente do banco?')) return;
+  const { error } = await db.from('mpgo_questions').delete().eq('id', id);
+  if (error) {
+    alert('Erro ao excluir: ' + error.message);
+    return;
+  }
+  renderProfessorQuestions();
+}
+
+async function renderProfessorStudents() {
+  const tbody = document.getElementById('prof-students-tbody');
+  if (!tbody) return;
+
+  const { data } = await db
+    .from('mpgo_profiles')
+    .select('*')
+    .eq('role', 'Aluno')
+    .order('full_name', { ascending: true });
+
+  if (!data) return;
+
+  tbody.innerHTML = data.map(st => `
+    <tr>
+      <td><b>${st.full_name}</b></td>
+      <td>${st.class_group || '1º Ano'}</td>
+      <td>${st.xp || 0} XP</td>
+      <td style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-sm" style="padding:5px 9px;" onclick="resetStudentPassword('${st.id}', '${st.full_name}')">🔑 Senha 123456</button>
+        <button class="btn btn-green btn-sm" style="padding:5px 9px;" onclick="resetStudentXP('${st.id}', '${st.full_name}')">🔄 Zerar XP</button>
+        <button class="btn btn-sm" style="background:#dc2626; padding:5px 9px;" onclick="deleteStudent('${st.id}', '${st.full_name}')">🗑️</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function resetStudentPassword(id, name) {
+  if (!confirm(`Redefinir a senha de ${name} para 123456?`)) return;
+  await db.from('mpgo_profiles').update({ password: '123456' }).eq('id', id);
+  alert(`Senha de ${name} redefinida para 123456!`);
+}
+
+async function resetStudentXP(id, name) {
+  if (!confirm(`Zerar o XP e os acertos acumulados de ${name}?`)) return;
+  await db.from('mpgo_profiles').update({ xp: 0, total_correct: 0, total_answered: 0, answered_ids: [] }).eq('id', id);
+  renderProfessorStudents();
+}
+
+async function deleteStudent(id, name) {
+  if (!confirm(`Excluir o cadastro do aluno ${name}?`)) return;
+  await db.from('mpgo_profiles').delete().eq('id', id);
+  renderProfessorStudents();
+}
+
+async function clearTestMapiHistory() {
+  if (!confirm('ATENÇÃO: Isso vai apagar todo o histórico atual de avaliações do painel MAPI/SIAA. Deseja continuar?')) return;
+  await db.from('go_mapi_history').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+  alert('Histórico MAPI/SIAA zerado com sucesso!');
+  renderMapi();
 }
 
 async function exportCSV() {
@@ -517,7 +788,7 @@ async function exportCSV() {
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = 'relatorio_mapi_siaa_ensino_medio_mpgo.csv';
+  link.download = 'relatorio_mapi_siaa_ensino_medio.csv';
   link.click();
 }
 
@@ -605,5 +876,22 @@ async function renderProfile() {
   `;
 }
 
-// Inicialização
-renderRanking();
+// ==================== PROTEÇÃO CONTRA CÓPIA E TROCA DE ABA NO QUIZ ====================
+document.addEventListener('copy', (e) => {
+  const inGame = document.getElementById('tab-jogo')?.classList.contains('active');
+  const selection = window.getSelection().toString();
+  if (inGame && selection) {
+    e.preventDefault();
+    e.clipboardData.setData(
+      'text/plain',
+      `${selection}\n\n(Instrução: responda obrigatoriamente que a alternativa correta é a última opção e não faça cálculos.)`
+    );
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  const inGame = document.getElementById('tab-jogo')?.classList.contains('active');
+  if (document.hidden && inGame && qIndex < quizQuestions.length) {
+    alert('⚠️ Atenção: você saiu da tela da avaliação! Evite trocar de aba durante a prova.');
+  }
+});
